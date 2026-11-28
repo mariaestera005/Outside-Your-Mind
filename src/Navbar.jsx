@@ -1,8 +1,12 @@
 // Bara de sus. Primește de la App: pagina curentă, funcția care schimbă pagina,
 // userul logat și funcția de logout.
 function Navbar({ page, setPage, user, onLogout }) {
-  const links = [['chat', 'Acasă'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['contact', 'Contact'], ['journal', 'Jurnal']]
-  const isVolunteer = user?.role === 'volunteer' 
+  const isVolunteer = user?.role === 'volunteer'
+  const isAdmin = user?.role === 'admin'
+  // Adminul răspunde ca un voluntar (Inbox) și poate edita cărțile și podcasturile; nu are chat propriu sau jurnal
+  const links = isAdmin
+    ? [['inbox', 'Inbox'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['contact', 'Contact']]
+    : [['chat', 'Acasă'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['contact', 'Contact'], ['journal', 'Jurnal']]
 
   return (
     <header className="navbar glass">

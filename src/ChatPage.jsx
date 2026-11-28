@@ -9,6 +9,7 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
   const [text, setText] = useState('') // ce scrie userul
   const [loading, setLoading] = useState(false) // true cât se trimite mesajul
   const [error, setError] = useState('')
+  const [subject, setSubject] = useState('') // subiectul conversației noi, scris de utilizator
 
   const active = conversations.find((c) => c.id === activeId) || conversations[0]
 
@@ -44,6 +45,9 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
     return () => clearInterval(timer)
   }, [token])
 
+  // Subiectul scris pentru o conversație nu trece la alta
+  useEffect(() => { setSubject('') }, [activeId])
+
   function newConversation() {
     const conversation = makeConversation()
     setConversations((prev) => [conversation, ...prev])
@@ -74,13 +78,13 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
     if (id === active.id) setActiveId(left[0].id)
   }
 
-  // Adaugă un mesaj în conversația cu id-ul dat; primul mesaj al userului devine titlul
-  function addMessage(id, message) {
+  // Adaugă un mesaj în conversația cu id-ul dat; la primul mesaj, subiectul scris de user devine titlul
+  function addMessage(id, message, newTitle) {
     setConversations((prev) =>
       prev.map((c) =>
         c.id !== id ? c : {
           ...c,
-          title: c.messages.length === 0 ? message.text.slice(0, 30) : c.title,
+          title: newTitle ? newTitle.slice(0, 40) : c.title,
           messages: [...c.messages, message],
         }
       )
@@ -90,14 +94,21 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
   async function send(content) {
     if (content.trim() === '' || loading) return
     const id = active.id
-    addMessage(id, { from: 'user', text: content })
-    setText('')
+    const first = active.messages.length === 0 // la primul mesaj se cere și subiectul
+    const cleanSubject = subject.trim()
+    if (first && cleanSubject === '') {
+      setError('Scrie un subiect pentru conversație.')
+      return
+    }
     setError('')
     setLoading(true)
     try {
-      await sendChatMessage(id, content, token) // trimite mesajul către voluntari (api.js)
+      await sendChatMessage(id, content, token, first ? cleanSubject : undefined) // trimite mesajul către voluntari (api.js)
+      addMessage(id, { from: 'user', text: content }, first ? cleanSubject : null) // apare în chat doar după ce serverul l-a primit
+      setText('')
+      if (first) setSubject('')
     } catch (err) {
-      setError(err.message)
+      setError(err.message) // textul și subiectul rămân în câmpuri, ca să poți încerca din nou
     }
     setLoading(false)
   }
@@ -138,6 +149,18 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
         </div>
 
         {error && <p className="error">{error}</p>}
+
+        {/* Subiectul se scrie o singură dată, la începutul conversației; voluntarii îl văd ca titlu în inbox */}
+        {active.messages.length === 0 && (
+          <input
+            className="subject-input"
+            aria-label="Subiect"
+            placeholder="Subiect (ex: stres înainte de examene)"
+            maxLength={80}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+        )}
 
         {/* Enter în câmpul de text trimite formularul */}
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text) }}>

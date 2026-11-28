@@ -16,7 +16,7 @@ def connect():
         "create table if not exists threads ("
         " id text primary key,"
         " last_read_id integer not null default 0,"
-        " title text,"  # rezumatul scurt făcut de AI; gol până e gata
+        " title text,"  # subiectul scris de utilizator la primul mesaj (conversațiile vechi pot avea un titlu făcut de AI sau gol)
         " user_id integer)"  # contul care a început conversația; gol = utilizator neautentificat
     )
     # Dacă chat.db a fost creat înainte să existe coloana title, o adăugăm
@@ -148,14 +148,16 @@ def get_user_threads(user_id):
     """Conversațiile unui cont, cele mai recente primele (pentru istoricul din chat)."""
     with closing(connect()) as connection:
         rows = connection.execute(
-            "select m.id, m.thread_id, m.sender, m.text from messages m"
+            "select m.id, m.thread_id, m.sender, m.text, t.title from messages m"
             " join threads t on t.id = m.thread_id where t.user_id = ? order by m.id",
             (user_id,),
         ).fetchall()
     by_thread = {}
+    titles = {}
     for row in rows:
+        titles[row["thread_id"]] = row["title"]
         by_thread.setdefault(row["thread_id"], []).append({"id": row["id"], "from": row["sender"], "text": row["text"]})
-    threads = [{"id": thread_id, "messages": messages} for thread_id, messages in by_thread.items()]
+    threads = [{"id": thread_id, "title": titles[thread_id], "messages": messages} for thread_id, messages in by_thread.items()]
     threads.sort(key=lambda t: t["messages"][-1]["id"], reverse=True)
     return threads
 

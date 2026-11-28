@@ -9,6 +9,7 @@ import LoginPage from './LoginPage.jsx'
 import VolunteerLoginPage from './VolunteerLoginPage.jsx'
 import VolunteerPage from './VolunteerPage.jsx'
 import JournalPage from './JournalPage.jsx'
+import BreathingSection from './BreathingSection.jsx'
 import { getMe, getMyChats, logout } from './api.js'
 import { newConversation, fromServer } from './chatUtils.js'
 
@@ -30,7 +31,10 @@ function App() {
     const token = localStorage.getItem(TOKEN_KEY)
     if (!token) return
     getMe(token)
-      .then((me) => setUser({ ...me, token }))
+      .then((me) => {
+        setUser({ ...me, token })
+        if (me.role === 'admin') setPage('inbox') // adminul începe din inbox, nu din chat
+      })
       .catch((err) => {
         // Tokenul se șterge doar dacă serverul a spus că sesiunea e invalidă, nu dacă e doar oprit
         if (!err.message.startsWith('Nu m-am putut conecta')) localStorage.removeItem(TOKEN_KEY)
@@ -45,7 +49,7 @@ function App() {
     const fresh = newConversation()
     setConversations([fresh])
     setActiveId(fresh.id)
-    if (user && user.role !== 'volunteer') {
+    if (user && user.role === 'user') { // doar conturile de utilizator au istoric de chat
       getMyChats(user.token)
         .then((threads) => {
           if (!cancelled) setConversations([fresh, ...threads.map(fromServer)])
@@ -58,7 +62,7 @@ function App() {
   function handleLogin(loggedUser) {
     localStorage.setItem(TOKEN_KEY, loggedUser.token)
     setUser(loggedUser)
-    setPage('chat')
+    setPage(loggedUser.role === 'admin' ? 'inbox' : 'chat')
   }
   function handleLogout() {
     if (user) logout(user.token)
@@ -69,8 +73,10 @@ function App() {
 
   const pages = {
     chat: <ChatPage user={user} conversations={conversations} setConversations={setConversations} activeId={activeId} setActiveId={setActiveId} />,
-    books: <BooksPage />,
-    podcasts: <PodcastsPage />,
+    books: <BooksPage user={user} />,
+    podcasts: <PodcastsPage user={user} />,
+    breathing: <section className="page glass"><BreathingSection /></section>,
+    inbox: user?.role === 'admin' ? <VolunteerPage user={user} /> : null, // doar pentru admin; voluntarii au deja inbox-ul ca pagină unică
     contact: <ContactPage />,
     journal: <JournalPage user={user} setPage={setPage} />,
     login: <LoginPage onLogin={handleLogin} setPage={setPage} />,

@@ -19,25 +19,53 @@ USERS_FILE = os.path.join(FOLDER, "users.db")
 ITERATIONS = 200_000
 SESSION_SECONDS = 30 * 24 * 3600  # sesiunea ține 30 de zile
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
-ROLES = ("user", "volunteer")
+ROLES = ("user", "volunteer", "admin")
+STAFF_ROLES = ("volunteer", "admin")  # au acces la inbox; adminul poate în plus să editeze cărțile și podcasturile
 
 MAX_FAILS = 5  # greșeli de parolă permise...
 FAIL_WINDOW = 15 * 60  # ...în 15 minute, apoi contul se blochează temporar
 _fails = {}
 
 
+USERS_TABLE = (
+    "create table {exists} {name} ("
+    " id integer primary key autoincrement,"
+    " email text not null unique,"
+    " name text not null,"
+    " password_hash text not null,"
+    " role text not null default 'user' check (role in ('user', 'volunteer', 'admin')),"
+    " created_at text not null default (datetime('now')))"
+)
+
+
+def migrate_roles(connection):
+    """Un users.db mai vechi permite doar rolurile 'user' și 'volunteer'. Îl rescriem o singură dată ca să accepte și 'admin'.
+    Conturile și parolele rămân neschimbate; sesiunile se păstrează."""
+    row = connection.execute("select sql from sqlite_master where type = 'table' and name = 'users'").fetchone()
+    if row is None or "'admin'" in row["sql"]:
+        return
+    connection.commit()
+    try:
+        connection.executescript(
+            "begin;"
+            "drop table if exists users_new;"
+            + USERS_TABLE.format(name="users_new", exists="").replace("create table  ", "create table ") + ";"
+            "insert into users_new (id, email, name, password_hash, role, created_at)"
+            " select id, email, name, password_hash, role, created_at from users;"
+            "drop table users;"
+            "alter table users_new rename to users;"
+            "commit;"
+        )
+    except Exception:
+        connection.rollback()
+        raise
+
+
 def connect():
     connection = sqlite3.connect(USERS_FILE)
     connection.row_factory = sqlite3.Row
-    connection.execute(
-        "create table if not exists users ("
-        " id integer primary key autoincrement,"
-        " email text not null unique,"
-        " name text not null,"
-        " password_hash text not null,"
-        " role text not null default 'user' check (role in ('user', 'volunteer')),"
-        " created_at text not null default (datetime('now')))"
-    )
+    connection.execute(USERS_TABLE.format(name="users", exists="if not exists"))
+    migrate_roles(connection)
     connection.execute(
         "create table if not exists sessions ("
         " token_hash text primary key,"
@@ -189,7 +217,15 @@ def require_user(authorization: str | None = Header(default=None)):
 
 
 def require_volunteer(authorization: str | None = Header(default=None)):
+    """Voluntar sau admin (adminul poate face tot ce face un voluntar)."""
     user = require_user(authorization)
-    if user["role"] != "volunteer":
+    if user["role"] not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Această zonă este doar pentru voluntari.")
+    return user
+
+
+def require_admin(authorization: str | None = Header(default=None)):
+    user = require_user(authorization)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Această acțiune este doar pentru administratori.")
     return user

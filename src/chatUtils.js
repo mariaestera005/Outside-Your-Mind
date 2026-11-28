@@ -13,5 +13,6 @@ export function newConversation() {
 export function fromServer(thread) {
   const messages = thread.messages.map((m) => ({ id: m.id, from: m.from === 'volunteer' ? 'bot' : 'user', text: m.text }))
   const firstUser = messages.find((m) => m.from === 'user')
-  return { id: thread.id, title: firstUser ? firstUser.text.slice(0, 30) : 'Conversație', messages }
+  const title = thread.title || (firstUser ? firstUser.text : 'Conversație') // subiectul scris de utilizator
+  return { id: thread.id, title: title.slice(0, 40), messages }
 }

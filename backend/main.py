@@ -1,21 +1,20 @@
 # Serverul (backend-ul). Se pornește cu:  python -m uvicorn main:app --reload
 import re
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from auth import (
-    authenticate, bearer_token, create_session, delete_session, names_for,
-    optional_user, register_user, require_user, require_volunteer,
+    STAFF_ROLES, authenticate, bearer_token, create_session, delete_session, names_for,
+    optional_user, register_user, require_admin, require_user, require_volunteer,
 )
 from chat_db import (
     add_message, delete_thread, get_inbox, get_thread_messages, get_thread_owner,
-    get_user_threads, mark_read, purge_anonymous,
+    get_user_threads, mark_read, purge_anonymous, set_title,
 )
-from database import get_all_books, get_all_podcasts
+from database import delete_item, get_all_books, get_all_podcasts, save_item
 from journal import router as journal_router
-from summarizer import fill_missing_titles, update_title
 
 app = FastAPI()
 
@@ -32,12 +31,25 @@ app.add_middleware(
 app.include_router(journal_router)
 
 MAX_LENGTH = 2000
+MAX_SUBJECT = 80
 ANONYMOUS_HOURS = 24  # conversațiile utilizatorilor neautentificați se șterg după atâtea ore fără activitate
 
 
 class NewMessage(BaseModel):
     thread_id: str
     text: str
+    subject: str | None = None  # obligatoriu la primul mesaj dintr-o conversație; scris de utilizator
+
+
+class ResourceBody(BaseModel):
+    """Carte sau podcast. Câmpurile în plus (id etc.) sunt ignorate; validarea o face database.py."""
+    title: str = ""
+    author: str = ""
+    category: str = ""
+    description: str = ""
+    link: str = ""  # Spotify
+    youtube_link: str = ""
+    voxa_link: str = ""
 
 
 class Reply(BaseModel):
@@ -62,6 +74,15 @@ def clean_text(text):
     if len(text) > MAX_LENGTH:
         raise HTTPException(status_code=400, detail=f"Mesajul poate avea maximum {MAX_LENGTH} de caractere.")
     return text
+
+
+def clean_subject(subject):
+    subject = " ".join((subject or "").split())
+    if subject == "":
+        raise HTTPException(status_code=400, detail="Scrie un subiect pentru conversație.")
+    if len(subject) > MAX_SUBJECT:
+        raise HTTPException(status_code=400, detail=f"Subiectul poate avea maximum {MAX_SUBJECT} de caractere.")
+    return subject
 
 
 def check_thread_id(thread_id):
@@ -96,8 +117,8 @@ def login(body: LoginBody):
     user = authenticate(body.email, body.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Email sau parolă greșite.")
-    if user["role"] == "volunteer":
-        raise HTTPException(status_code=403, detail="Acesta este un cont de voluntar. Intră din secțiunea „Login voluntari”.")
+    if user["role"] in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Acesta este un cont de voluntar sau de admin. Intră din secțiunea „Login voluntari”.")
     return {**user, "token": create_session(user["id"])}
 
 
@@ -107,7 +128,7 @@ def volunteer_login(body: LoginBody):
     user = authenticate(body.email, body.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Email sau parolă greșite.")
-    if user["role"] != "volunteer":
+    if user["role"] not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Acest cont nu este de voluntar. Folosește „Login” pentru utilizatori.")
     return {**user, "token": create_session(user["id"])}
 
@@ -138,15 +159,66 @@ def read_podcasts():
     return get_all_podcasts()
 
 
+# ---------- Cărți și podcasturi: editare (doar admin) ----------
+def save_or_fail(table, body, item_id=None):
+    try:
+        saved = save_item(table, body.model_dump(), item_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Elementul nu există.")
+    return saved
+
+
+def delete_or_fail(table, item_id):
+    if not delete_item(table, item_id):
+        raise HTTPException(status_code=404, detail="Elementul nu există.")
+    return {"ok": True}
+
+
+@app.post("/books")
+def add_book(body: ResourceBody, admin=Depends(require_admin)):
+    return save_or_fail("books", body)
+
+
+@app.put("/books/{item_id}")
+def edit_book(item_id: int, body: ResourceBody, admin=Depends(require_admin)):
+    return save_or_fail("books", body, item_id)
+
+
+@app.delete("/books/{item_id}")
+def remove_book(item_id: int, admin=Depends(require_admin)):
+    return delete_or_fail("books", item_id)
+
+
+@app.post("/podcasts")
+def add_podcast(body: ResourceBody, admin=Depends(require_admin)):
+    return save_or_fail("podcasts", body)
+
+
+@app.put("/podcasts/{item_id}")
+def edit_podcast(item_id: int, body: ResourceBody, admin=Depends(require_admin)):
+    return save_or_fail("podcasts", body, item_id)
+
+
+@app.delete("/podcasts/{item_id}")
+def remove_podcast(item_id: int, admin=Depends(require_admin)):
+    return delete_or_fail("podcasts", item_id)
+
+
 # ---------- Chat (utilizator) ----------
 @app.post("/chat")
-def send_chat_message(body: NewMessage, background_tasks: BackgroundTasks, user=Depends(optional_user)):
-    """Utilizatorul trimite un mesaj; apare în inbox-ul voluntarilor, iar AI-ul îi scrie titlul în fundal."""
+def send_chat_message(body: NewMessage, user=Depends(optional_user)):
+    """Utilizatorul trimite un mesaj; apare în inbox-ul voluntarilor. La primul mesaj, subiectul scris de el devine titlul conversației."""
     check_thread_id(body.thread_id)
     check_owner(body.thread_id, user)
     purge_anonymous(ANONYMOUS_HOURS)
-    message_id = add_message(body.thread_id, "user", clean_text(body.text), user["id"] if user else None)
-    background_tasks.add_task(update_title, body.thread_id)
+    text = clean_text(body.text)
+    exists, _ = get_thread_owner(body.thread_id)
+    subject = None if exists else clean_subject(body.subject)  # subiectul se cere doar la începutul conversației
+    message_id = add_message(body.thread_id, "user", text, user["id"] if user else None)
+    if subject:
+        set_title(body.thread_id, subject)
     return {"id": message_id}
 
 
@@ -175,11 +247,10 @@ def delete_chat_thread(thread_id: str, user=Depends(optional_user)):
 
 # ---------- Inbox (doar voluntari) ----------
 @app.get("/inbox")
-def read_inbox(background_tasks: BackgroundTasks, volunteer=Depends(require_volunteer)):
-    """Conversațiile pentru pagina de voluntar."""
+def read_inbox(volunteer=Depends(require_volunteer)):
+    """Conversațiile pentru pagina de voluntar (fiecare cu subiectul scris de utilizator)."""
     purge_anonymous(ANONYMOUS_HOURS)
     inbox = get_inbox()
-    background_tasks.add_task(fill_missing_titles, inbox)  # completează în fundal titlurile care lipsesc
     names = names_for([item["user_id"] for item in inbox])
     for item in inbox:
         # Voluntarul vede numele ales la crearea contului; neautentificații apar ca "Anonim"
