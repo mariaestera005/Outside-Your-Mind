@@ -5,3 +5,5 @@ journal.db
 chat.db
 users.db
 podcasts.db
+*.bak
+*.db-journal

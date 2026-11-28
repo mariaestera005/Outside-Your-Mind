@@ -46,7 +46,7 @@ export async function getPodcasts() {
 }
 
 // ---------- Conturi ----------
-// Toate returnează { name, email, role, token }; role este 'user' sau 'volunteer'
+// Toate returnează { name, email, role, token }; role este 'user', 'volunteer' sau 'admin'
 export const register = (name, email, password) =>
   request('/register', { method: 'POST', body: { name, email, password } }, 'Contul nu a putut fi creat.')
 export const login = (email, password) =>
@@ -60,8 +60,9 @@ export const logout = (token) => request('/logout', { method: 'POST', token }).c
 
 // ---------- Chat (utilizator) ----------
 // token e opțional: fără el conversația e anonimă; cu el e legată de cont
-export const sendChatMessage = (threadId, text, token) =>
-  request('/chat', { method: 'POST', body: { thread_id: threadId, text }, token }, 'Mesajul nu a putut fi trimis.')
+// subject: subiectul scris de utilizator; se trimite doar cu primul mesaj al conversației
+export const sendChatMessage = (threadId, text, token, subject) =>
+  request('/chat', { method: 'POST', body: { thread_id: threadId, text, ...(subject ? { subject } : {}) }, token }, 'Mesajul nu a putut fi trimis.')
 // Mesajele conversației, inclusiv răspunsurile voluntarilor: [{ id, from: 'user' | 'volunteer', text }]
 export const getChatMessages = (threadId, token) => request(`/chat/${threadId}`, { token }, 'Conversația nu a putut fi citită.')
 // Istoricul contului logat: [{ id, messages: [...] }]
@@ -78,6 +79,13 @@ export const sendReply = (threadId, text, token) =>
 export const markRead = (threadId, token) => request(`/inbox/${threadId}/read`, { method: 'POST', token })
 export const deleteThread = (threadId, token) =>
   request(`/inbox/${threadId}`, { method: 'DELETE', token }, 'Conversația nu a putut fi ștearsă.')
+
+// ---------- Admin: editarea cărților și podcasturilor ----------
+// kind: 'books' | 'podcasts'. Fără id adaugă, cu id modifică. Serverul acceptă doar conturi de admin.
+export const saveItem = (kind, values, token, id) =>
+  request(id ? `/${kind}/${id}` : `/${kind}`, { method: id ? 'PUT' : 'POST', body: values, token }, 'Nu s-a putut salva.')
+export const deleteItem = (kind, id, token) =>
+  request(`/${kind}/${id}`, { method: 'DELETE', token }, 'Nu s-a putut șterge.')
 
 // ---------- Jurnal ----------
 // Jurnalul folosește tokenul contului (Authorization), la fel ca restul zonelor cu cont.

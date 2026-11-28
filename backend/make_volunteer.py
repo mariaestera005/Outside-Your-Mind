@@ -4,8 +4,9 @@
 #   python make_volunteer.py email@exemplu.ro "Numele" parola-de-minim-8-caractere   -> creează un cont nou de voluntar
 #   python make_volunteer.py email@exemplu.ro                                          -> transformă un cont existent în voluntar
 #   python make_volunteer.py email@exemplu.ro user                                     -> îl readuce la utilizator obișnuit
+#   python make_volunteer.py email@exemplu.ro admin                                    -> îl face admin (voluntar + poate edita cărțile și podcasturile)
 #
-# Voluntarii intră în site din „Login voluntari" (un cont de voluntar nu poate intra din „Login" pentru utilizatori).
+# Voluntarii și adminii intră în site din „Login voluntari" (nu pot intra din „Login" pentru utilizatori).
 import sys
 
 from auth import ROLES, register_user, set_role
@@ -25,7 +26,7 @@ if len(args) >= 3:
 else:
     role = args[1] if len(args) == 2 else "volunteer"
     if role not in ROLES:
-        sys.exit("Rolul trebuie să fie 'volunteer' sau 'user'.")
+        sys.exit("Rolul trebuie să fie 'volunteer', 'admin' sau 'user'.")
     if set_role(email, role):
         print(f"Gata: {email} are acum rolul '{role}'. Dacă era logat(ă), trebuie să se delogheze și să intre din nou.")
     else:
