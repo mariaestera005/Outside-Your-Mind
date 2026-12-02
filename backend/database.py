@@ -1,26 +1,49 @@
 import os
-import sqlite3
+from db import USE_PG, open_db, schema_done, schema_lock, schema_ready
 
 # Căile fișierelor, relative la folderul backend (să meargă de oriunde pornești serverul)
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-DB_FILE = os.path.join(FOLDER, "books.db")
+from paths import DATA_DIR
+DB_FILE = os.path.join(DATA_DIR, "books.db")
 SQL_FILE = os.path.join(FOLDER, "books.sql")
 
 
-def create_database():
-    # Dacă books.db nu există încă, îl creăm rulând books.sql (tabel + cele 58 de cărți)
-    if os.path.exists(DB_FILE):
+def _seed(db_file, sql_file, table):
+    """Creează tabelul și datele inițiale din fișierul .sql, o singură dată."""
+    if USE_PG:
+        if schema_ready(table):
+            return
+        connection = open_db(db_file)
+        try:
+            schema_lock(connection)
+            exists = connection.execute(
+                "select 1 from information_schema.tables where table_schema = current_schema() and table_name = ?",
+                (table,),
+            ).fetchone()
+            if not exists:
+                with open(sql_file, encoding="utf-8") as file:
+                    connection.executescript(file.read())
+            connection.commit()
+        finally:
+            connection.close()
+        schema_done(table)
         return
-    connection = sqlite3.connect(DB_FILE)
-    with open(SQL_FILE, encoding="utf-8") as file:
+    if os.path.exists(db_file):
+        return
+    connection = open_db(db_file)
+    with open(sql_file, encoding="utf-8") as file:
         connection.executescript(file.read())
     connection.close()
 
 
+def create_database():
+    # Dacă tabelul de cărți nu există încă, îl creăm rulând books.sql (tabel + cele 58 de cărți)
+    _seed(DB_FILE, SQL_FILE, "books")
+
+
 def get_all_books():
     create_database()
-    connection = sqlite3.connect(DB_FILE)
-    connection.row_factory = sqlite3.Row  # ca să putem transforma fiecare rând în dicționar
+    connection = open_db(DB_FILE)
     rows = connection.execute("SELECT * FROM books ORDER BY id").fetchall()
     connection.close()
     return [dict(row) for row in rows]
@@ -28,23 +51,17 @@ def get_all_books():
 
 # ---------- Podcasturi ----------
 # Bază de date separată (podcasts.db), creată automat din podcasts.sql, ca la cărți
-PODCASTS_DB_FILE = os.path.join(FOLDER, "podcasts.db")
+PODCASTS_DB_FILE = os.path.join(DATA_DIR, "podcasts.db")
 PODCASTS_SQL_FILE = os.path.join(FOLDER, "podcasts.sql")
 
 
 def create_podcasts_database():
-    if os.path.exists(PODCASTS_DB_FILE):
-        return
-    connection = sqlite3.connect(PODCASTS_DB_FILE)
-    with open(PODCASTS_SQL_FILE, encoding="utf-8") as file:
-        connection.executescript(file.read())
-    connection.close()
+    _seed(PODCASTS_DB_FILE, PODCASTS_SQL_FILE, "podcasts")
 
 
 def get_all_podcasts():
     create_podcasts_database()
-    connection = sqlite3.connect(PODCASTS_DB_FILE)
-    connection.row_factory = sqlite3.Row
+    connection = open_db(PODCASTS_DB_FILE)
     rows = connection.execute("SELECT * FROM podcasts ORDER BY id").fetchall()
     connection.close()
     return [dict(row) for row in rows]
@@ -68,11 +85,10 @@ def _connect(table):
     """Cărțile stau în books.db, podcasturile în podcasts.db (creată din podcasts.sql)."""
     if table == "podcasts":
         create_podcasts_database()
-        connection = sqlite3.connect(PODCASTS_DB_FILE)
+        connection = open_db(PODCASTS_DB_FILE)
     else:
         create_database()
-        connection = sqlite3.connect(DB_FILE)
-    connection.row_factory = sqlite3.Row
+        connection = open_db(DB_FILE)
     return connection
 
 

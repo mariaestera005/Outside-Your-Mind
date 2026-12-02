@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import sqlite3
 from datetime import date, datetime, timezone
 from typing import Literal
 from urllib.parse import unquote
@@ -14,7 +13,9 @@ from pydantic import BaseModel, Field, field_validator
 from auth import bearer_token, mark_journal_keys_applied, pending_journal_keys, user_from_token
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-DB_FILE = os.path.join(FOLDER, "journal.db")  # fișier separat de books.db; e în .gitignore (date private)
+from db import USE_PG, open_db, schema_done, schema_lock, schema_ready
+from paths import DATA_DIR
+DB_FILE = os.path.join(DATA_DIR, "journal.db")  # fișier separat de books.db; e în .gitignore (date private)
 
 router = APIRouter(prefix="/journal", tags=["journal"])
 
@@ -24,9 +25,13 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # ---------- Baza de date ----------
 def connect():
-    connection = sqlite3.connect(DB_FILE, check_same_thread=False)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
+    connection = open_db(DB_FILE)
+    if not USE_PG:
+        connection.execute("PRAGMA foreign_keys = ON")
+    if USE_PG and schema_ready("journal"):
+        return connection
+    if USE_PG:
+        schema_lock(connection)
     connection.executescript(
         """
         CREATE TABLE IF NOT EXISTS journal_notebooks (
@@ -54,6 +59,10 @@ def connect():
         """
     )
     # Jurnalul era legat de email; acum e legat de username. Conturile vechi își primesc caietele pe noul nume, o singură dată.
+    if USE_PG:
+        connection.commit()
+        schema_done("journal")
+        return connection
     moved = pending_journal_keys()
     if moved:
         for old_key, username in moved:

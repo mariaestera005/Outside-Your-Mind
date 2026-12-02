@@ -1,16 +1,38 @@
 # Baza de date pentru chat: conversațiile utilizatorilor și răspunsurile voluntarilor.
 # Fișierul chat.db se creează singur la prima folosire.
 import os
-import sqlite3
+from datetime import datetime, timedelta, timezone
 from contextlib import closing
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-CHAT_FILE = os.path.join(FOLDER, "chat.db")
+from db import USE_PG, open_db, schema_done, schema_lock, schema_ready
+from paths import DATA_DIR
+CHAT_FILE = os.path.join(DATA_DIR, "chat.db")
 
 
 def connect():
-    connection = sqlite3.connect(CHAT_FILE)
-    connection.row_factory = sqlite3.Row
+    connection = open_db(CHAT_FILE)
+    if USE_PG:
+        if not schema_ready("chat"):
+            schema_lock(connection)
+            connection.execute(
+                "create table if not exists threads ("
+                " id text primary key,"
+                " last_read_id integer not null default 0,"
+                " title text,"
+                " user_id integer)"
+            )
+            connection.execute(
+                "create table if not exists messages ("
+                " id integer primary key autoincrement,"
+                " thread_id text not null references threads(id),"
+                " sender text not null check (sender in ('user', 'volunteer')),"
+                " text text not null,"
+                " created_at text not null default (datetime('now')))"
+            )
+            connection.commit()
+            schema_done("chat")
+        return connection
     # O conversație (thread) are mai multe mesaje; last_read_id = ultimul mesaj văzut de voluntar
     connection.execute(
         "create table if not exists threads ("
@@ -165,11 +187,11 @@ def get_user_threads(user_id):
 def purge_anonymous(hours=24):
     """Șterge conversațiile neautentificate fără activitate de peste `hours` ore. Conversațiile cu cont nu se ating."""
     with closing(connect()) as connection:
-        limit = f"-{int(hours)} hours"
+        limit = (datetime.now(timezone.utc) - timedelta(hours=int(hours))).strftime("%Y-%m-%d %H:%M:%S")
         connection.execute(
             "delete from messages where thread_id in ("
             " select t.id from threads t where t.user_id is null and"
-            " coalesce((select max(created_at) from messages where thread_id = t.id), '0') < datetime('now', ?))",
+            " coalesce((select max(created_at) from messages where thread_id = t.id), '0') < ?)",
             (limit,),
         )
         connection.execute(
