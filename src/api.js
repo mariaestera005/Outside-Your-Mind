@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '/api')
 
 =======
@@ -6,6 +7,12 @@ export const API_URL = import.meta.env.DEV
   ? 'http://localhost:8000'
   : '/api'
 >>>>>>> 493dc66e913116c317e7b8535998d97d1da322da
+=======
+ feat/render-version
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
+main
+>>>>>>> a22f302f86777b9c555cd2fcdea73c4deadbd445
 // true = apar butoanele de previzualizare din pagina de login; pune false în versiunea finală
 export const DEV_PREVIEW = true
 
