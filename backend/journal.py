@@ -11,7 +11,7 @@ from urllib.parse import unquote
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
-from auth import bearer_token, user_from_token
+from auth import bearer_token, mark_journal_keys_applied, pending_journal_keys, user_from_token
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(FOLDER, "journal.db")  # fișier separat de books.db; e în .gitignore (date private)
@@ -53,6 +53,14 @@ def connect():
         CREATE INDEX IF NOT EXISTS idx_entries_nb ON journal_entries(notebook_id, user);
         """
     )
+    # Jurnalul era legat de email; acum e legat de username. Conturile vechi își primesc caietele pe noul nume, o singură dată.
+    moved = pending_journal_keys()
+    if moved:
+        for old_key, username in moved:
+            connection.execute("UPDATE journal_notebooks SET user = ? WHERE user = ?", (username, old_key))
+            connection.execute("UPDATE journal_entries SET user = ? WHERE user = ?", (username, old_key))
+        connection.commit()
+        mark_journal_keys_applied()
     return connection
 
 
@@ -70,11 +78,11 @@ def now():
 
 # ---------- Cine e userul ----------
 def current_user(authorization: str | None = Header(default=None)) -> str:
-    """Userul din token (Authorization: Bearer ...), prin auth.py. Jurnalul fiecărui cont e legat de emailul lui."""
+    """Userul din token (Authorization: Bearer ...), prin auth.py. Jurnalul fiecărui cont e legat de username-ul lui."""
     user = user_from_token(bearer_token(authorization))
     if user is None:
         raise HTTPException(401, "Trebuie să fii logat")
-    return user["email"]
+    return user["username"]
 
 
 # ---------- Validare ----------

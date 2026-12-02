@@ -4,7 +4,7 @@ import { volunteerLogin } from './api.js'
 // Secțiune separată de login, doar pentru voluntari. Conturile lor sunt create de echipă (backend/make_volunteer.py),
 // de aceea aici nu există "Creează cont".
 function VolunteerLoginPage({ onLogin, setPage }) {
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -14,7 +14,7 @@ function VolunteerLoginPage({ onLogin, setPage }) {
     setBusy(true)
     setError('')
     try {
-      onLogin(await volunteerLogin(email, password)) // returnează { name, email, role: 'volunteer', token }
+      onLogin(await volunteerLogin(username, password)) // returnează { id, name, username, role: 'volunteer' sau 'admin', token }
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -26,7 +26,7 @@ function VolunteerLoginPage({ onLogin, setPage }) {
       <h1 className="page-title">Login voluntari</h1>
       <p className="page-subtitle">Intră în spațiul de voluntar ca să răspunzi mesajelor primite.</p>
       <form className="form" onSubmit={handleSubmit}>
-        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+        <input type="text" placeholder="Nume de utilizator" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
         <input type="password" placeholder="Parolă" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
         {error && <p className="error">{error}</p>}
         <button type="submit" className="cta-btn" disabled={busy}>{busy ? 'Se încarcă...' : 'Intră ca voluntar'}</button>

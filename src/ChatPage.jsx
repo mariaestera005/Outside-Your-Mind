@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { sendChatMessage, getChatMessages, deleteChat } from './api.js'
 import { newConversation as makeConversation } from './chatUtils.js'
+import NotifySettings from './NotifySettings.jsx'
 
 // Conversațiile vin din App (user = contul logat sau null). Utilizatorii neautentificați nu au nimic salvat:
 // la refresh sau la închiderea paginii conversația dispare.
-function ChatPage({ user, conversations, setConversations, activeId, setActiveId }) {
+function ChatPage({ user, setPage, conversations, setConversations, activeId, setActiveId }) {
   const token = user?.token
   const [text, setText] = useState('') // ce scrie userul
   const [loading, setLoading] = useState(false) // true cât se trimite mesajul
@@ -113,6 +114,20 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
     setLoading(false)
   }
 
+  // Chatul se folosește doar cu cont: fără cont arătăm invitația de intrare (hook-urile de mai sus rulează oricum)
+  if (!user) {
+    return (
+      <section className="page glass narrow">
+        <h1 className="page-title">Intră în cont ca să scrii</h1>
+        <p className="page-subtitle">
+          Contul e doar ca să-ți păstrezi conversațiile și să vezi răspunsul voluntarilor. Ai nevoie doar de un nume de
+          utilizator și o parolă, fără date personale.
+        </p>
+        <button type="button" className="cta-btn" onClick={() => setPage('login')}>Intră sau creează un cont</button>
+      </section>
+    )
+  }
+
   return (
     <div className="chat-layout">
       {/* STÂNGA: istoricul conversațiilor */}
@@ -127,7 +142,7 @@ function ChatPage({ user, conversations, setConversations, activeId, setActiveId
             <button className="del-btn" title="Șterge conversația" aria-label="Șterge conversația" onClick={() => deleteConversation(c.id)}>×</button>
           </div>
         ))}
-        {!user && <p className="muted small">Nu ești autentificat(ă): conversațiile nu se păstrează după ce închizi sau reîncarci pagina. Creează un cont ca să le păstrezi.</p>}
+        <NotifySettings user={user} />
       </aside>
 
       {/* DREAPTA: chatbox-ul */}

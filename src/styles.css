@@ -174,3 +174,7 @@ select option { font-family: 'Inter', sans-serif; font-weight: 400; color: #3a1f
 .admin-form { padding: 18px; margin-bottom: 18px; }
 .admin-form h3 { margin: 0; }
 .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+/* Notificări prin email (chat, în stânga jos) */
+.notify-box { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(58, 31, 43, 0.12); }
+.notify-box .subject-input { margin: 6px 0; }

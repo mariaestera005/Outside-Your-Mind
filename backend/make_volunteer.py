@@ -1,33 +1,39 @@
-# Conturile de voluntar nu se creează din site (oricine ar putea deveni voluntar), ci de echipă, cu acest script.
+# Conturile de voluntar și admin nu se creează din site (oricine ar putea deveni voluntar), ci de echipă, cu acest script.
 # Rulează din folderul backend:
 #
-#   python make_volunteer.py email@exemplu.ro "Numele" parola-de-minim-8-caractere   -> creează un cont nou de voluntar
-#   python make_volunteer.py email@exemplu.ro                                          -> transformă un cont existent în voluntar
-#   python make_volunteer.py email@exemplu.ro user                                     -> îl readuce la utilizator obișnuit
-#   python make_volunteer.py email@exemplu.ro admin                                    -> îl face admin (voluntar + poate edita cărțile și podcasturile)
+#   python make_volunteer.py create NUME_UTILIZATOR parola-de-minim-8-caractere            -> cont nou de voluntar
+#   python make_volunteer.py create NUME_UTILIZATOR parola-de-minim-8-caractere admin      -> cont nou de admin
+#   python make_volunteer.py role NUME_UTILIZATOR volunteer                                -> schimbă rolul unui cont existent
+#   python make_volunteer.py role NUME_UTILIZATOR admin                                    (volunteer / admin / user)
 #
 # Voluntarii și adminii intră în site din „Login voluntari" (nu pot intra din „Login" pentru utilizatori).
+# Adminul e și voluntar (are inbox) și poate în plus să editeze cărțile și podcasturile.
 import sys
 
-from auth import ROLES, register_user, set_role
+from auth import ROLES, create_staff, set_role
 
 args = sys.argv[1:]
-if not args:
-    sys.exit(__doc__)
+USAGE = """Folosire (din folderul backend):
+  python make_volunteer.py create NUME_UTILIZATOR parola-de-minim-8-caractere            -> cont nou de voluntar
+  python make_volunteer.py create NUME_UTILIZATOR parola-de-minim-8-caractere admin      -> cont nou de admin
+  python make_volunteer.py role NUME_UTILIZATOR volunteer|admin|user                     -> schimbă rolul unui cont existent"""
 
-email = args[0]
-if len(args) >= 3:
+if len(args) < 3 or args[0] not in ("create", "role"):
+    sys.exit(USAGE)
+
+if args[0] == "create":
+    username, password = args[1], args[2]
+    role = args[3] if len(args) > 3 else "volunteer"
     try:
-        register_user(email, args[1], args[2])
+        user = create_staff(username, password, role)
     except ValueError as error:
         sys.exit(f"Contul nu a putut fi creat: {error}")
-    set_role(email, "volunteer")
-    print(f"Gata: contul de voluntar {email} a fost creat. Poate intra din „Login voluntari”.")
+    print(f"Gata: contul „{user['username']}” a fost creat cu rolul '{role}'. Intră din „Login voluntari”.")
 else:
-    role = args[1] if len(args) == 2 else "volunteer"
+    username, role = args[1], args[2]
     if role not in ROLES:
         sys.exit("Rolul trebuie să fie 'volunteer', 'admin' sau 'user'.")
-    if set_role(email, role):
-        print(f"Gata: {email} are acum rolul '{role}'. Dacă era logat(ă), trebuie să se delogheze și să intre din nou.")
+    if set_role(username, role):
+        print(f"Gata: „{username}” are acum rolul '{role}'. Dacă era logat(ă), trebuie să se delogheze și să intre din nou.")
     else:
-        print(f"Nu există niciun cont cu emailul {email}. Ca să creezi unul nou, adaugă și numele și parola (vezi comentariul din fișier).")
+        print(f"Nu există niciun cont cu numele „{username}”. Ca să creezi unul nou: python make_volunteer.py create NUME PAROLA")

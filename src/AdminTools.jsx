@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { saveItem } from './api.js'
 
 // Formular de adăugare/editare pentru cărți și podcasturi. Apare doar pentru admin;
-// serverul verifică oricum rolul, deci ascunderea butoanelor nu e singura protecție.
-// kind: 'books' | 'podcasts'. item: {} pentru unul nou, sau elementul de editat.
+
 function ItemForm({ kind, user, item, onSaved, onCancel }) {
   const isPodcast = kind === 'podcasts'
   const [values, setValues] = useState({

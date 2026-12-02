@@ -17,7 +17,7 @@ const TOKEN_KEY = 'oym_token' // tokenul de sesiune, ca să rămâi logat(ă) du
 
 function App() {
   const [page, setPage] = useState('chat')
-  const [user, setUser] = useState(null) // { name, email, role, token } sau null dacă nu e logat
+  const [user, setUser] = useState(null) // { id, name, username, role, notify_email, token } sau null dacă nu e logat
   const [checking, setChecking] = useState(() => !!localStorage.getItem(TOKEN_KEY)) // true cât verificăm sesiunea salvată
 
   // Conversațiile din chat trăiesc aici, ca să nu dispară când schimbi pagina. Pentru utilizatorii
@@ -57,7 +57,7 @@ function App() {
         .catch(() => {}) // fără istoric dacă serverul nu răspunde; chatul gol rămâne
     }
     return () => { cancelled = true }
-  }, [user?.email, checking])
+  }, [user?.id, checking])
 
   function handleLogin(loggedUser) {
     localStorage.setItem(TOKEN_KEY, loggedUser.token)
@@ -72,7 +72,7 @@ function App() {
   }
 
   const pages = {
-    chat: <ChatPage user={user} conversations={conversations} setConversations={setConversations} activeId={activeId} setActiveId={setActiveId} />,
+    chat: <ChatPage user={user} setPage={setPage} conversations={conversations} setConversations={setConversations} activeId={activeId} setActiveId={setActiveId} />,
     books: <BooksPage user={user} />,
     podcasts: <PodcastsPage user={user} />,
     breathing: <section className="page glass"><BreathingSection /></section>,

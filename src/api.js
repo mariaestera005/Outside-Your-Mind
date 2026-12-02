@@ -1,14 +1,13 @@
-export const API_URL = 'http://localhost:8000'
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 // true = apar butoanele de previzualizare din pagina de login; pune false în versiunea finală
 export const DEV_PREVIEW = true
 
-// Header-ul cu tokenul contului logat; fără token (utilizator neautentificat) nu se trimite nimic
+// Header-ul cu tokenul contului logat
 function authHeaders(token) {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-// O cerere către backend. La eroare aruncă un Error cu mesajul pentru utilizator (cel trimis de server, dacă există)
 async function request(path, { method = 'GET', body, token } = {}, failMessage = 'A apărut o eroare. Încearcă din nou.') {
   let res
   try {
@@ -46,17 +45,21 @@ export async function getPodcasts() {
 }
 
 // ---------- Conturi ----------
-// Toate returnează { name, email, role, token }; role este 'user', 'volunteer' sau 'admin'
-export const register = (name, email, password) =>
-  request('/register', { method: 'POST', body: { name, email, password } }, 'Contul nu a putut fi creat.')
-export const login = (email, password) =>
-  request('/login', { method: 'POST', body: { email, password } }, 'Autentificarea a eșuat.')
+// Toate returnează { id, name, username, role, notify_email, token }; role este 'user', 'volunteer' sau 'admin'
+// Cont nou: nume de utilizator unic + parolă. notifyEmail e opțional (pentru notificarea „ai primit un răspuns”).
+export const register = (username, password, notifyEmail) =>
+  request('/register', { method: 'POST', body: { username, password, notify_email: notifyEmail || null } }, 'Contul nu a putut fi creat.')
+export const login = (username, password) =>
+  request('/login', { method: 'POST', body: { username, password } }, 'Autentificarea a eșuat.')
 // Login separat pentru voluntari (conturile lor se creează de echipă, nu din site)
-export const volunteerLogin = (email, password) =>
-  request('/volunteer/login', { method: 'POST', body: { email, password } }, 'Autentificarea a eșuat.')
-// Cine e logat cu tokenul dat (pentru a rămâne logat după refresh): { name, email, role }
+export const volunteerLogin = (username, password) =>
+  request('/volunteer/login', { method: 'POST', body: { username, password } }, 'Autentificarea a eșuat.')
+// Cine e logat cu tokenul dat (pentru a rămâne logat după refresh): { id, name, username, role, notify_email }
 export const getMe = (token) => request('/me', { token }, 'Sesiunea a expirat.')
 export const logout = (token) => request('/logout', { method: 'POST', token }).catch(() => {})
+// Emailul pentru notificări: se adaugă, se schimbă sau se șterge (email gol). Returnează { notify_email }
+export const updateNotifyEmail = (email, token) =>
+  request('/me/notifications', { method: 'PUT', body: { email: email || null }, token }, 'Emailul nu a putut fi salvat.')
 
 // ---------- Chat (utilizator) ----------
 // token e opțional: fără el conversația e anonimă; cu el e legată de cont
