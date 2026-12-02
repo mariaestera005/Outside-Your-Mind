@@ -17,7 +17,7 @@ auth.USERS_FILE = os.path.join(tempfile.mkdtemp(), "users_test.db")  # nu atinge
 
 def account(name):
     """Creează un cont de test și returnează headerul de autentificare (token), ca în site."""
-    user = auth.register_user(name.lower().replace(" ", "-") + "@test.ro", name, "parola-lunga-123")
+    user = auth.register_user(name.lower().replace(" ", "-"), "parola-lunga-123")
     return {"Authorization": "Bearer " + auth.create_session(user["id"])}
 
 
