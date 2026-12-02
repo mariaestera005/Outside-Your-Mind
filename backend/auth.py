@@ -9,14 +9,15 @@ import hmac
 import os
 import re
 import secrets
-import sqlite3
 import time
 from contextlib import closing
 
 from fastapi import Header, HTTPException
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-USERS_FILE = os.path.join(FOLDER, "users.db")
+from db import IntegrityError, USE_PG, open_db, schema_done, schema_lock, schema_ready
+from paths import DATA_DIR
+USERS_FILE = os.path.join(DATA_DIR, "users.db")
 
 ITERATIONS = 200_000
 SESSION_SECONDS = 30 * 24 * 3600  # sesiunea ține 30 de zile
@@ -90,9 +91,26 @@ def migrate_users(connection):
         connection.isolation_level = previous
 
 
+def _create_tables(connection):
+    connection.execute(USERS_TABLE.format(name="users", exists="if not exists"))
+    connection.execute(LEGACY_TABLE)
+    connection.execute(
+        "create table if not exists sessions ("
+        " token_hash text primary key,"
+        " user_id integer not null references users(id),"
+        " expires_at bigint not null)"
+    )
+
+
 def connect():
-    connection = sqlite3.connect(USERS_FILE)
-    connection.row_factory = sqlite3.Row
+    connection = open_db(USERS_FILE)
+    if USE_PG:  # baza e nouă sau deja în formatul curent: nu există nimic de migrat
+        if not schema_ready("auth"):
+            schema_lock(connection)
+            _create_tables(connection)
+            connection.commit()
+            schema_done("auth")
+        return connection
     connection.execute(USERS_TABLE.format(name="users", exists="if not exists"))
     migrate_users(connection)
     connection.execute(LEGACY_TABLE)
@@ -100,7 +118,7 @@ def connect():
         "create table if not exists sessions ("
         " token_hash text primary key,"
         " user_id integer not null references users(id),"
-        " expires_at integer not null)"
+        " expires_at bigint not null)"
     )
     return connection
 
@@ -165,7 +183,7 @@ def register_user(username, password, notify_email=None):
                 "insert into users (username, name, password_hash, notify_email) values (?, ?, ?, ?)",
                 (key, name, hash_password(password), notify_email),
             )
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             raise ValueError("Acest nume de utilizator este deja folosit.")
         connection.commit()
         row = connection.execute("select * from users where id = ?", (cursor.lastrowid,)).fetchone()

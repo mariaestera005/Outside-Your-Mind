@@ -1,7 +1,6 @@
- feat/render-version
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// Adresa backendului: VITE_API_URL (Vercel), altfel localhost în dezvoltare și /api în producție
+export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '/api')
 
-main
 // true = apar butoanele de previzualizare din pagina de login; pune false în versiunea finală
 export const DEV_PREVIEW = true
 
