@@ -1,5 +1,7 @@
+ feat/render-version
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+main
 // true = apar butoanele de previzualizare din pagina de login; pune false în versiunea finală
 export const DEV_PREVIEW = true
 
