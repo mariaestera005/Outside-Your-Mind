@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import GameModal from './GameModal.jsx'
+import BubbleGame from './BubbleGame.jsx'
+import DotsGame from './DotsGame.jsx'
 
-// Lista jocurilor. Deocamdată numele și descrierile sunt provizorii.
+// Lista jocurilor. component = jocul care se deschide în fereastră.
 const games = [
-  { id: 'game1', title: 'Jocul 1', description: 'Descrierea primului joc.' },
-  { id: 'game2', title: 'Jocul 2', description: 'Descrierea celui de-al doilea joc.' },
+  { id: 'game1', title: 'Bule de aer', description: 'Sparge bulele care urcă, în ritmul tău.', component: BubbleGame },
+  { id: 'game2', title: 'Unește bulinele', description: 'Trasează conturul și descoperă formele.', component: DotsGame },
 ]
 
 function GamesPage() {
   const [openGame, setOpenGame] = useState(null) // null = nicio fereastră deschisă; altfel jocul ales
+
+  const Game = openGame?.component // în JSX, o componentă trebuie să aibă nume cu literă mare
 
   return (
     <section className="page glass">
@@ -27,8 +31,8 @@ function GamesPage() {
 
       {openGame && (
         <GameModal title={openGame.title} onClose={() => setOpenGame(null)}>
-          {/* Aici va veni jocul propriu-zis */}
-          <p className="empty">Jocul va apărea aici în curând.</p>
+          {/* Dacă jocul e gata îl afișăm, altfel un mesaj */}
+          {Game ? <Game /> : <p className="empty">Jocul va apărea aici în curând.</p>}
         </GameModal>
       )}
     </section>
