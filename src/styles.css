@@ -186,3 +186,35 @@ select option { font-family: 'Inter', sans-serif; font-weight: 400; color: #3a1f
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .modal-head h2 { margin: 0; }
 .modal-body { flex: 1; display: flex; flex-direction: column; overflow: auto; }
+
+/* ===== Jocul cu bule ===== */
+.bubble-area { position: relative; flex: 1; min-height: 300px; margin-top: 14px; overflow: hidden; border-radius: 20px; background: linear-gradient(#f1f8fb, #d6ebf3); }
+/* Numele e air-bubble pentru că .bubble e deja folosit la mesajele din chat */
+.air-bubble { position: absolute; top: 100%; padding: 0; border: none; border-radius: 50%; background: none; animation: rise linear forwards; }
+@keyframes rise { from { top: 100%; } to { top: -170px; } }
+.air-ball {
+  display: block; position: relative; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(120, 180, 215, 0.55);
+  /* mijloc transparent, margine colorată */
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 50%, rgba(140, 200, 240, 0.4) 100%);
+  /* reflexii pe interior: albastru, roz și alb */
+  box-shadow: inset 10px 0 22px rgba(90, 190, 255, 0.45), inset -10px -6px 22px rgba(255, 140, 200, 0.4), inset 0 0 8px white, 0 6px 16px rgba(80, 150, 190, 0.2);
+}
+/* ::before = pata mare de lumină sus-stânga, ::after = punctul mic de jos-dreapta */
+.air-ball::before, .air-ball::after { content: ''; position: absolute; border-radius: 50%; }
+.air-ball::before { top: 10%; left: 17%; width: 34%; height: 20%; transform: rotate(-35deg); background: linear-gradient(white, rgba(255, 255, 255, 0.3)); }
+.air-ball::after { right: 18%; bottom: 16%; width: 11%; height: 11%; background: rgba(255, 255, 255, 0.85); }
+/* Bula spartă se oprește unde era, se umflă puțin și dispare */
+.air-bubble.popped { animation-play-state: paused; pointer-events: none; }
+.popped .air-ball { animation: burst 0.25s ease-out forwards; }
+@keyframes burst { to { transform: scale(1.6); opacity: 0; } }
+
+/* ===== Jocul cu buline ===== */
+.dots-game { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+/* touch-action: none = pe telefon, trasul cu degetul desenează, nu derulează pagina */
+.dots-board { flex: 1; width: 100%; min-height: 260px; background: white; border-radius: 20px; touch-action: none; user-select: none; cursor: crosshair; }
+.dot-line { stroke: var(--coral); stroke-width: 5; stroke-linecap: round; }
+.dot-line.preview { opacity: 0.4; }
+.shape-name { font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
+.shape-name.done { fill: var(--coral-dark); }
+/* Butonul are nevoie de contur, altfel nu se vede pe fereastra albă */
+.dots-game .ghost-btn { border-color: rgba(255, 111, 97, 0.5); }

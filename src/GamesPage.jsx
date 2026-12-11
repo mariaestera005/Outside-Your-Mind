@@ -3,19 +3,22 @@ import GameModal from './GameModal.jsx'
 import CrosswordGame from './CrosswordGame.jsx'
 import MatchGame from './MatchGame.jsx'
 import PianoGame from './PianoGame.jsx'
+import BubbleGame from './BubbleGame.jsx'
+import DotsGame from './DotsGame.jsx'
 
-// Lista jocurilor. Deocamdată numele și descrierile sunt provizorii.
-// Jocurile cu cheia component se deschid direct în fereastră; celelalte sunt încă provizorii.
+// Lista jocurilor. component = jocul care se deschide în fereastră.
 const games = [
   { id: 'crosswords', title: 'Integrame', description: '15 integrame cu teme variate: bucătărie, animale, filme, glume și multe altele. Cu indicii, ajutor și răspunsurile la final. Fără timp și fără scor.', component: CrosswordGame },
   { id: 'gems', title: 'Pietricele', description: 'Potrivește pietricele colorate, în ritmul tău: fără timp, fără mutări limitate, fără „game over".', component: MatchGame },
-  { id: 'piano', title: 'Pian magic', description: 'Apasă pe plăcile care cad și cântă „Oda bucuriei”, notă cu notă. Începe lent și accelerează ușor; ai 3 vieți.', component: PianoGame },
-  { id: 'game1', title: 'Jocul 1', description: 'Descrierea primului joc.' },
-  { id: 'game2', title: 'Jocul 2', description: 'Descrierea celui de-al doilea joc.' },
+  { id: 'piano', title: 'Pian magic', description: 'Apasă pe plăcile care cad și cântă melodii alese după starea ta: relaxante, energizante, fericite. Ai 3 vieți.', component: PianoGame },
+  { id: 'game1', title: 'Bule de aer', description: 'Sparge bulele care urcă, în ritmul tău.', component: BubbleGame },
+  { id: 'game2', title: 'Unește bulinele', description: 'Trasează conturul și descoperă formele.', component: DotsGame },
 ]
 
 function GamesPage() {
   const [openGame, setOpenGame] = useState(null) // null = nicio fereastră deschisă; altfel jocul ales
+
+  const Game = openGame?.component // în JSX, o componentă trebuie să aibă nume cu literă mare
 
   return (
     <section className="page glass">
@@ -34,7 +37,8 @@ function GamesPage() {
 
       {openGame && (
         <GameModal title={openGame.title} onClose={() => setOpenGame(null)}>
-          {openGame.component ? <openGame.component /> : <p className="empty">Jocul va apărea aici în curând.</p>}
+          {/* Dacă jocul e gata îl afișăm, altfel un mesaj */}
+          {Game ? <Game /> : <p className="empty">Jocul va apărea aici în curând.</p>}
         </GameModal>
       )}
     </section>
