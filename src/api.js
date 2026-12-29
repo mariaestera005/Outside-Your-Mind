@@ -1,4 +1,4 @@
-// Adresa backendului: VITE_API_URL daca e setat; altfel localhost in dezvoltare si /api in productie
+
 export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '/api')
 
 // true = apar butoanele de previzualizare din pagina de login; pune false în versiunea finală
