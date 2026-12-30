@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import SHAPES from './dotShapes.js'
+import BOARDS from './dotShapes.js'
 
 const HIT_RADIUS = 14 // cât de aproape de bulină trebuie să fie mouse-ul
 
@@ -13,12 +13,20 @@ function shapeEdges(shape) {
   return shape.lines.flatMap((line) => line.slice(1).map((dot, i) => ({ key: edgeKey(line[i], dot), a: line[i], b: dot })))
 }
 
-const EDGES = SHAPES.flatMap(shapeEdges)
-// Lista bulinelor, fără duplicate (unele sunt comune mai multor linii)
-const DOTS = [...new Map(SHAPES.flatMap((s) => s.lines.flat()).map((d) => [d.join(','), d])).values()]
+// Liniile și bulinele fiecărei planșe (fără buline duplicate)
+const PREPARED = BOARDS.map(({ name, shapes }) => ({
+  name,
+  shapes,
+  edges: shapes.flatMap(shapeEdges),
+  dots: [...new Map(shapes.flatMap((s) => s.lines.flat()).map((d) => [d.join(','), d])).values()],
+}))
 
 function DotsGame() {
-  const [drawn, setDrawn] = useState([]) // cheile liniilor deja trasate
+  const [board, setBoard] = useState(0) // planșa aleasă
+  const [progress, setProgress] = useState({}) // liniile trasate, separat pentru fiecare planșă
+  const { shapes, edges: EDGES, dots: DOTS } = PREPARED[board]
+  const drawn = progress[board] || [] // cheile liniilor deja trasate
+  const setDrawn = (lines) => setProgress({ ...progress, [board]: lines })
   const [from, setFrom] = useState(null) // ultima bulină atinsă cât ții mouse-ul apăsat
   const [mouse, setMouse] = useState(null) // [x, y] cât ții apăsat, altfel null
 
@@ -66,6 +74,12 @@ function DotsGame() {
     <div className="dots-game">
       <p className="muted">Ține apăsat și trage de la o bulină la următoarea.</p>
 
+      <div className="dots-tabs">
+        {PREPARED.map((b, i) => (
+          <button key={b.name} className={i === board ? 'cw-tab active' : 'cw-tab'} onClick={() => { setBoard(i); stop() }}>{b.name}</button>
+        ))}
+      </div>
+
       <svg className="dots-board" viewBox="-5 0 910 500" onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
         {/* Liniile trasate rămân pe planșă */}
         {EDGES.filter((edge) => drawn.includes(edge.key)).map(({ key, a, b }) => (
@@ -80,7 +94,7 @@ function DotsGame() {
         ))}
 
         {/* Numele formei se colorează când e completă */}
-        {SHAPES.map((shape) => {
+        {shapes.map((shape) => {
           const done = shapeEdges(shape).every((edge) => drawn.includes(edge.key))
           return (
             <text key={shape.name} className={done ? 'shape-name done' : 'shape-name'} x={shape.labelX} y="485">

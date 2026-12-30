@@ -45,6 +45,11 @@ export async function getPodcasts() {
   return res.json()
 }
 
+// Evenimente: { id, title, event_date, event_time, location, description }
+export const getEvents = (token) => request('/events', { token }, 'Evenimentele nu au putut fi încărcate.')
+export const setRegistration = (id, joined, token) =>
+  request(`/events/${id}/register`, { method: joined ? 'POST' : 'DELETE', token }, 'Înscrierea nu a reușit.')
+
 // ---------- Conturi ----------
 // Toate returnează { id, name, username, role, notify_email, token }; role este 'user', 'volunteer' sau 'admin'
 // Cont nou: nume de utilizator unic + parolă. notifyEmail e opțional (pentru notificarea „ai primit un răspuns”).
@@ -85,7 +90,7 @@ export const deleteThread = (threadId, token) =>
   request(`/inbox/${threadId}`, { method: 'DELETE', token }, 'Conversația nu a putut fi ștearsă.')
 
 // ---------- Admin: editarea cărților și podcasturilor ----------
-// kind: 'books' | 'podcasts'. Fără id adaugă, cu id modifică. Serverul acceptă doar conturi de admin.
+// kind: 'books' | 'podcasts' | 'events'. Fără id adaugă, cu id modifică. Serverul acceptă doar conturi de admin.
 export const saveItem = (kind, values, token, id) =>
   request(id ? `/${kind}/${id}` : `/${kind}`, { method: id ? 'PUT' : 'POST', body: values, token }, 'Nu s-a putut salva.')
 export const deleteItem = (kind, id, token) =>
