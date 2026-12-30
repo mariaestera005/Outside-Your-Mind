@@ -7,3 +7,4 @@ users.db
 podcasts.db
 *.bak
 *.db-journal
+events.db

@@ -5,6 +5,8 @@ import MatchGame from './MatchGame.jsx'
 import PianoGame from './PianoGame.jsx'
 import BubbleGame from './BubbleGame.jsx'
 import DotsGame from './DotsGame.jsx'
+import SudokuGame from './SudokuGame.jsx'
+import ColoringGame from './ColoringGame.jsx'
 
 // Lista jocurilor. component = jocul care se deschide în fereastră.
 const games = [
@@ -13,6 +15,8 @@ const games = [
   { id: 'piano', title: 'Pian magic', description: 'Apasă pe plăcile care cad și cântă melodii alese după starea ta: relaxante, energizante, fericite. Ai 3 vieți.', component: PianoGame },
   { id: 'game1', title: 'Bule de aer', description: 'Sparge bulele care urcă, în ritmul tău.', component: BubbleGame },
   { id: 'game2', title: 'Unește bulinele', description: 'Trasează conturul și descoperă formele.', component: DotsGame },
+  { id: 'sudoku', title: 'Sudoku', description: 'Completează grila în ritmul tău: trei niveluri și indicii. Fără timp și fără scor.', component: SudokuGame },
+  { id: 'coloring', title: 'Desene de colorat', description: 'Alege o culoare și apasă pe desen. Mandala, grădină, lumea de sub apă și un fluture.', component: ColoringGame },
 ]
 
 function GamesPage() {

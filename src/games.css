@@ -111,6 +111,7 @@
 .mg-tile:hover .mg-gem { transform: scale(1.06); }
 .mg-tile.selected .mg-gem { transform: scale(1.14); filter: drop-shadow(0 0 7px rgba(255, 111, 97, 0.8)); }
 .mg-tile.hint .mg-gem { animation: mgPulse 0.9s ease-in-out infinite; }
+.mg-tile.hint::before { content: ''; position: absolute; inset: 2px; border: 3px dashed #d6528a; border-radius: 14px; background: rgba(214, 82, 138, 0.18); pointer-events: none; }
 .mg-tile.clearing { opacity: 0; }
 .mg-tile.clearing .mg-gem { transform: scale(0.1) rotate(120deg); transition: transform 0.32s ease-in; }
 @keyframes mgPulse { 50% { transform: scale(1.18); filter: drop-shadow(0 0 9px rgba(255, 209, 102, 0.95)); } }
@@ -164,3 +165,39 @@
 .pt-song-btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 7px 12px; border-radius: 14px; border: 1px solid rgba(58, 31, 43, 0.12); background: rgba(255, 255, 255, 0.85); font-size: 0.88rem; font-weight: 600; }
 .pt-song-btn small { font-weight: 400; opacity: 0.6; font-size: 0.72rem; }
 .pt-song-btn.on { border-color: var(--coral); box-shadow: 0 0 0 2px rgba(255, 111, 97, 0.35); background: white; }
+
+/* ---------- Sudoku ---------- */
+.sd-root { --sd-ink: #7a2350; --sd-accent: #d6528a; --sd-thin: #f4cfdf; --sd-soft: #fdeef5; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sd-root .cw-tab.active { background: var(--sd-accent); border-color: var(--sd-accent); box-shadow: 0 8px 20px rgba(214, 82, 138, 0.3); }
+.sd-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+/* rânduri și coloane egale, indiferent dacă în căsuță e cifră, notițe sau nimic */
+.sd-board { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(9, minmax(0, 1fr)); aspect-ratio: 1; width: min(400px, 100%, 46vh); flex: none; box-sizing: border-box; border: 2px solid var(--sd-ink); border-radius: 12px; overflow: hidden; background: white; }
+.sd-cell { position: relative; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0 solid var(--sd-thin); border-right-width: 1px; border-bottom-width: 1px; border-radius: 0; transform: none; background: white; color: var(--sd-accent); font-family: 'Poppins', sans-serif; font-weight: 600; line-height: 1; font-size: clamp(14px, 2.6vh, 22px); }
+.sd-cell:hover { transform: none; }
+.sd-cell:nth-child(3n) { border-right: 2px solid var(--sd-ink); }
+.sd-cell:nth-child(9n) { border-right: 0; }
+.sd-cell:nth-child(n + 19):nth-child(-n + 27), .sd-cell:nth-child(n + 46):nth-child(-n + 54) { border-bottom: 2px solid var(--sd-ink); }
+.sd-cell:nth-child(n + 73) { border-bottom: 0; }
+.sd-cell.given { color: var(--sd-ink); }
+.sd-cell.peer { background: var(--sd-soft); }
+.sd-cell.same { background: #f8cfe0; }
+.sd-cell.selected { background: #f4b4cf; box-shadow: inset 0 0 0 2px var(--sd-accent); }
+.sd-key { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--sd-thin); background: var(--sd-soft); color: var(--sd-ink); font-family: 'Poppins', sans-serif; font-weight: 600; }
+.sd-key:disabled { opacity: 0.45; }
+.sd-win { margin: 0; font-weight: 600; color: var(--sd-ink); }
+
+/* ---------- Unește bulinele ---------- */
+.dots-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ---------- Unește bulinele ---------- */
+.dots-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ---------- Desene de colorat ---------- */
+.color-root { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.color-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.color-board { width: min(480px, 100%, 52vh); aspect-ratio: 1; flex: none; background: white; border-radius: 16px; border: 2px solid var(--ink); overflow: hidden; }
+.color-board path { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; cursor: pointer; }
+.color-board path:hover { stroke-width: 3.5; }
+.color-dot { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(58, 31, 43, 0.2); }
+.color-dot.on { border-color: var(--ink); box-shadow: 0 0 0 3px white, 0 0 0 5px var(--ink); }
+.color-custom { width: 36px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }

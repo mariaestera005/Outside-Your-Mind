@@ -15,6 +15,7 @@ from chat_db import (
     get_user_threads, mark_read, purge_anonymous, set_title,
 )
 from database import delete_item, get_all_books, get_all_podcasts, save_item
+from events import router as events_router
 from journal import router as journal_router
 from notifications import notify_reply
 
@@ -47,6 +48,7 @@ app.add_middleware(
 
 # Jurnalul (caiete + pagini personalizabile) trăiește în journal.py
 app.include_router(journal_router)
+app.include_router(events_router)
 
 MAX_LENGTH = 2000
 MAX_SUBJECT = 80

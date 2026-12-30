@@ -29,7 +29,7 @@ _ready = set()  # schemele deja create în acest proces (Postgres)
 SCHEMA_LOCK = 7283  # împiedică două porniri simultane să creeze tabelele în același timp
 
 # tabele cu coloana `id` generată automat: după INSERT cerem id-ul înapoi (echivalentul lui lastrowid)
-ID_TABLES = {"users", "messages", "journal_notebooks", "journal_entries", "books", "podcasts"}
+ID_TABLES = {"users", "messages", "journal_notebooks", "journal_entries", "books", "podcasts", "events"}
 
 _LITERAL = re.compile(r"'(?:[^']|'')*'")
 

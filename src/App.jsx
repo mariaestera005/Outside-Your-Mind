@@ -11,6 +11,8 @@ import VolunteerPage from './VolunteerPage.jsx'
 import JournalPage from './JournalPage.jsx'
 import BreathingSection from './BreathingSection.jsx'
 import GamesPage from './GamesPage.jsx'
+import SoundsPage from './SoundsPage.jsx'
+import EventsPage from './EventsPage.jsx'
 import { getMe, getMyChats, logout } from './api.js'
 import { newConversation, fromServer } from './chatUtils.js'
 
@@ -79,6 +81,8 @@ function App() {
     breathing: <section className="page glass"><BreathingSection /></section>,
     inbox: user?.role === 'admin' ? <VolunteerPage user={user} /> : null, // doar pentru admin; voluntarii au deja inbox-ul ca pagină unică
     games: <GamesPage />,
+    sounds: <SoundsPage />,
+    events: <EventsPage user={user} setPage={setPage} />,
     contact: <ContactPage />,
     journal: <JournalPage user={user} setPage={setPage} />,
     login: <LoginPage onLogin={handleLogin} setPage={setPage} />,

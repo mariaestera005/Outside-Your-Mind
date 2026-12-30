@@ -54,7 +54,7 @@ function MatchGame() {
   const tilesRef = useRef(tiles)
   const busy = useRef(false)
   const alive = useRef(true)
-  const hintTimer = useRef(null)
+  const boardRef = useRef(null)
   const press = useRef(null)
   const [selected, setSelected] = useState(null)
   const [hint, setHint] = useState([])
@@ -62,7 +62,12 @@ function MatchGame() {
   const [message, setMessage] = useState(CALM_MESSAGES[0])
   const [showInfo, setShowInfo] = useState(false)
 
-  useEffect(() => () => { alive.current = false; clearTimeout(hintTimer.current) }, [])
+  useEffect(() => () => { alive.current = false }, [])
+
+  // Dacă pietricelele sugerate nu se văd pe ecran, derulăm până la ele
+  useEffect(() => {
+    if (hint.length) boardRef.current?.querySelector('.mg-tile.hint')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [hint])
 
   function setTiles(next) {
     tilesRef.current = next
@@ -123,7 +128,6 @@ function MatchGame() {
 
   function clickTile(tile) {
     if (busy.current) return
-    setHint([])
     if (selected === null) return setSelected(tile.id)
     if (selected === tile.id) return setSelected(null)
     const first = tilesRef.current.find((t) => t.id === selected)
@@ -157,9 +161,8 @@ function MatchGame() {
     const moves = findMoves(toGrid(tilesRef.current))
     if (moves.length === 0) return
     setSelected(null)
-    setHint(moves[Math.floor(Math.random() * moves.length)])
-    clearTimeout(hintTimer.current)
-    hintTimer.current = setTimeout(() => setHint([]), 3500)
+    setHint(moves[0]) // rămâne pe tablă până faci o mutare
+    setMessage('Schimbă între ele cele două pietricele încercuite.')
   }
 
   function newGame() {
@@ -189,6 +192,7 @@ function MatchGame() {
 
       <div className="mg-layout">
         <div
+          ref={boardRef}
           className="mg-board"
           style={{ '--cols': COLS, '--rows': ROWS }}
           onPointerDown={onPointerDown}
