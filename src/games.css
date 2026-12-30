@@ -111,6 +111,7 @@
 .mg-tile:hover .mg-gem { transform: scale(1.06); }
 .mg-tile.selected .mg-gem { transform: scale(1.14); filter: drop-shadow(0 0 7px rgba(255, 111, 97, 0.8)); }
 .mg-tile.hint .mg-gem { animation: mgPulse 0.9s ease-in-out infinite; }
+.mg-tile.hint::before { content: ''; position: absolute; inset: 2px; border: 3px dashed #d6528a; border-radius: 14px; background: rgba(214, 82, 138, 0.18); pointer-events: none; }
 .mg-tile.clearing { opacity: 0; }
 .mg-tile.clearing .mg-gem { transform: scale(0.1) rotate(120deg); transition: transform 0.32s ease-in; }
 @keyframes mgPulse { 50% { transform: scale(1.18); filter: drop-shadow(0 0 9px rgba(255, 209, 102, 0.95)); } }
