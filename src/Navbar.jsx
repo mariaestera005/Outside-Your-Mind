@@ -5,8 +5,8 @@ function Navbar({ page, setPage, user, onLogout }) {
   const isAdmin = user?.role === 'admin'
   // Adminul răspunde ca un voluntar (Inbox) și poate edita cărțile și podcasturile; nu are chat propriu sau jurnal
   const links = isAdmin
-    ? [['inbox', 'Inbox'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['contact', 'Contact']]
-    : [['chat', 'Acasă'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['contact', 'Contact'], ['journal', 'Jurnal']]
+    ? [['inbox', 'Inbox'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['games', 'Jocuri'], ['contact', 'Contact']]
+    : [['chat', 'Acasă'], ['books', 'Cărți'], ['podcasts', 'Podcasturi'], ['breathing', 'Respirație'], ['games', 'Jocuri'], ['contact', 'Contact'], ['journal', 'Jurnal']]
 
   return (
     <header className="navbar glass">
